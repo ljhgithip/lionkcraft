@@ -18,8 +18,8 @@ import type { Demand, DemandComplexity, DemandStatus } from '../types';
 
 /* ------------------------------------------------------------------ 本地数据源 */
 
-/** 需求只从 localStorage 只读，写入由发布页负责 */
-const STORAGE_KEY = 'linkcraft_demands';
+/** 需求只从 localStorage 只读，写入由发布页负责；键名与 useDemandStore 保持一致 */
+const STORAGE_KEY = 'linkcraft_demands_v2';
 
 function readDemands(): Demand[] {
   try {

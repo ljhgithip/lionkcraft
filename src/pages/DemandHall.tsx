@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpDown, ChevronDown, Clock, Plus, Search, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../data/catalog';
@@ -48,6 +48,9 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 const CATEGORY_ICON = new Map(CATEGORIES.map((category) => [category.name, category.icon] as const));
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** 首屏渲染条数：种子需求共 120 条，分批渲染避免一次性挂载过多卡片 */
+const PAGE_SIZE = 20;
 
 /* ------------------------------------------------------------------ 工具函数 */
 
@@ -142,6 +145,7 @@ export default function DemandHall() {
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState<SortKey>('latest');
   const [keyword, setKeyword] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const visibleDemands = useMemo(() => {
     const term = keyword.trim().toLowerCase();
@@ -161,6 +165,13 @@ export default function DemandHall() {
   }, [demands, category, sort, keyword]);
 
   const hasFilter = category !== 'all' || keyword.trim() !== '';
+
+  // 筛选条件变化后回到第一页，避免停留在过深的页码上
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [category, sort, keyword]);
+
+  const pagedDemands = visibleDemands.slice(0, visibleCount);
 
   function resetFilters() {
     setCategory('all');
@@ -290,11 +301,28 @@ export default function DemandHall() {
       </div>
 
       {visibleDemands.length > 0 ? (
-        <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {visibleDemands.map((demand) => (
-            <DemandCard key={demand.id} demand={demand} />
-          ))}
-        </div>
+        <>
+          <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {pagedDemands.map((demand) => (
+              <DemandCard key={demand.id} demand={demand} />
+            ))}
+          </div>
+
+          {visibleCount < visibleDemands.length && (
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <p className="text-xs text-slate-400">
+                已显示 {pagedDemands.length} / {visibleDemands.length} 条
+              </p>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+              >
+                加载更多
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="card mt-5 flex flex-col items-center justify-center gap-4 py-16 text-center">
           <span aria-hidden="true" className="text-4xl">

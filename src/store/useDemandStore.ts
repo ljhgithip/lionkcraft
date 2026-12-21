@@ -1,7 +1,7 @@
 /**
  * 需求仓库：React Context + Hook
  *
- * - demands 初始值来自 localStorage（key: linkcraft_demands），为空时写入 3 条演示需求
+ * - demands 初始值来自 localStorage（key: linkcraft_demands_v2），为空时写入 120 条种子需求
  * - 任何变更都会回写 localStorage，刷新页面不丢
  * - 对外暴露 DemandProvider 与 useDemandStore
  *
@@ -18,77 +18,19 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { DEMAND_SEEDS } from '../data/demandSeed';
 import type { Demand, DemandStatus } from '../types';
 
-const STORAGE_KEY = 'linkcraft_demands';
-
-const HOUR_MS = 60 * 60 * 1000;
+/**
+ * 带版本号的存储键。
+ * 早期版本只写入 3 条演示需求，老浏览器里仍残留旧键数据，
+ * 因此种子扩充为 120 条后统一换到 v2 键，首次打开即写入新数据。
+ */
+const STORAGE_KEY = 'linkcraft_demands_v2';
 
 /** 新增需求时 id / createdAt 可省略，由仓库补全 */
 export type NewDemand = Omit<Demand, 'id' | 'createdAt'> &
   Partial<Pick<Demand, 'id' | 'createdAt'>>;
-
-/* ------------------------------------------------------------------ 演示数据 */
-
-/** 相对今天偏移的日期（YYYY-MM-DD），保证演示数据的截止时间不会过期 */
-function dateFromNow(days: number): string {
-  return new Date(Date.now() + days * 24 * HOUR_MS).toISOString().slice(0, 10);
-}
-
-/** 相对现在偏移的时间戳（ISO） */
-function timeFromNow(hours: number): string {
-  return new Date(Date.now() - hours * HOUR_MS).toISOString();
-}
-
-function createSeedDemands(): Demand[] {
-  return [
-    {
-      id: 'demand-seed-1',
-      title: '品牌年会主视觉 & 20 页演示文稿',
-      category: 'PPT/演示',
-      subModule: '定制高端演示',
-      description:
-        '需要一套年会主视觉延展到 20 页演示文稿，风格偏稳重，含动效建议与演讲备注，素材我们会提供。',
-      budget: 800,
-      deadline: dateFromNow(7),
-      deliveryTime: 3,
-      complexity: 'standard',
-      status: 'pending',
-      createdAt: timeFromNow(2),
-      attachments: [],
-    },
-    {
-      id: 'demand-seed-2',
-      title: '新品开箱短视频剪辑 + 字幕特效',
-      category: '视频剪辑',
-      subModule: '短视频剪辑',
-      description:
-        '素材约 40 分钟，需要剪成 3 条 60 秒竖版短视频，加动态字幕与节奏卡点，交付无字幕水印版本。',
-      budget: 350,
-      deadline: dateFromNow(2),
-      deliveryTime: 2,
-      complexity: 'simple',
-      status: 'in_progress',
-      createdAt: timeFromNow(26),
-      attachments: [],
-    },
-    {
-      id: 'demand-seed-3',
-      title: '咖啡品牌 Logo 与电商主图一套',
-      category: '平面设计',
-      subModule: 'Logo海报',
-      description:
-        '新品牌需要中文 Logo 一枚，外加 5 张电商主图，希望有手冲与暖色调的感觉，需交付可编辑源文件。',
-      budget: 500,
-      deadline: dateFromNow(-3),
-      deliveryTime: 5,
-      complexity: 'standard',
-      status: 'completed',
-      createdAt: timeFromNow(120),
-      attachments: [],
-    },
-  ];
-}
 
 /* ------------------------------------------------------------------ 持久化 */
 
@@ -136,10 +78,9 @@ export function DemandProvider({ children }: DemandProviderProps) {
     const stored = readStoredDemands();
     if (stored.length > 0) return stored;
 
-    // localStorage 为空：写入演示需求，保证需求大厅首次打开就有内容
-    const seed = createSeedDemands();
-    writeStoredDemands(seed);
-    return seed;
+    // localStorage 为空：写入 120 条种子需求，保证大厅首次打开就有内容
+    writeStoredDemands(DEMAND_SEEDS);
+    return DEMAND_SEEDS;
   });
 
   // 任何变更都回写 localStorage
